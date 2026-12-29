@@ -57,5 +57,5 @@ export function buildLevel(slices) {
   E.push({ x: 548, cue: 'fade' }); e(546, 'drone', { path: 'snake', n: 6, gap: .24, shoot: 2 }); e(552, 'carrier', { y: 0, item: 'R', amp: 1.4 }); E.push({ x: 566.5, cue: 'warning' }); E.push({ x: 567, hold: 590 }); e(580, 'boss');
   E.sort((a, b) => a.x - b.x);
   const speed = [[0, 3.5], [126, 3.5], [140, 3.15], [318, 3.15], [345, 3.3], [365, 2.95], [545, 2.95], [560, 3.6], [640, 3.6]];
-  return { pieces, lamps, jets, terrain: T, events: E, top: x => along(TOP, x), bot: x => along(BOT, x), speedAt: x => along(speed, x), bulletV: 1.12, checkpoints: [{ x: 0, name: 'ORBIT' }, { x: 134, name: 'THE TRENCH' }, { x: 303, name: 'THE WHEEL', gift: 1 }, { x: 348, name: 'THE HIVE' }, { x: 566, name: 'THE MATRIARCH', gift: 1 }] };
+  return { name: 'KARAPAX', won: 'THE KARAPAX IS DEAD', bossLine: 'THE MATRIARCH IS AWAKE', music: { intro: 'launch', stage: 'stage', mid: 'mid', boss: 'boss' }, pieces, lamps, jets, terrain: T, events: E, top: x => along(TOP, x), bot: x => along(BOT, x), speedAt: x => along(speed, x), bulletV: 1.12, checkpoints: [{ x: 0, name: 'ORBIT' }, { x: 134, name: 'THE TRENCH' }, { x: 303, name: 'THE WHEEL', gift: 1 }, { x: 348, name: 'THE HIVE' }, { x: 566, name: 'THE MATRIARCH', gift: 1 }] };
 }

@@ -9,7 +9,7 @@ const seq = { 1: ['spit', 'claw', 'fan', 'claw'], 2: ['spiral', 'claw', 'tail', 
 export const BOSS = {
   boss: {
     init(w, f) {
-      f.keep = true; w.boss = f; f.x = f.px = w.camX + HW + 12; f.y = 0; f.a = f.pa = 0; f.open = 0; f.phase = 1; f.st = 'enter'; f.stT = 0; f.si = 0; f.R = 9; f.ghost = false; f.harmless = false; f.n = 0; f.jaw = 1; f.shake = 0; f.rage = 0;
+      f.keep = true; w.boss = f; f.marks = [.64, .32]; f.x = f.px = w.camX + HW + 12; f.y = 0; f.a = f.pa = 0; f.open = 0; f.phase = 1; f.st = 'enter'; f.stT = 0; f.si = 0; f.R = 9; f.ghost = false; f.harmless = false; f.n = 0; f.jaw = 1; f.shake = 0; f.rage = 0;
       f.eyes = [1, -1].map(s => make(w, 'pyre', f.x, s * 3.4, { boss: f, side: s, keep: true, cd: 3 + s * .6 })); f.claws = [1, -1].map(s => make(w, 'claw', f.x, s * 5, { boss: f, side: s, keep: true, st: 'idle', stT: 0, noLock: true })); f.tail = make(w, 'tail', f.x, 0, { boss: f, keep: true, st: 'idle', stT: 0, noLock: true, ghost: true }); w.ev('bossin', f.x, f.y);
     },
     guard(w, f, d) { return f.st === 'enter' || f.st === 'dying' ? 0 : d; },

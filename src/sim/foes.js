@@ -1,6 +1,8 @@
 // Enemy behaviour. Angles: 0 points right (+x). Flyers move relative to the screen, wall dwellers relative to the level.
 import { clamp, lerp, sin, cos, abs, min, max, hypot, atan2, floor, PI, TAU, wrapA, approach, sat, smooth } from '../core/math.js';
 import { BOSS, link } from './boss.js';
+import { SEA, SEASTAT, linkSea } from './sea.js';
+import { LEVI, LEVISTAT, linkLevi } from './levi.js';
 const HW = 16, HH = 9;
 //             hp  hit radius  score  extra
 export const STAT = {
@@ -46,7 +48,7 @@ export const FOES = {
     init(w, f, e) { f.sp = e.sp ?? 9; f.hd = e.hd ?? PI; f.turn = e.turn ?? 1.5; if (e.from === 'back') { f.x = f.px = w.camX - HW - 2; f.hd = 0; f.keep = true; f.back = true; f.wait += 1.0; f.ghost = true; f.turn = e.turn ?? 1.05; f.sp = e.sp ?? 8.4; } if (e.from === 'top' || e.from === 'bot') { const s = e.from === 'top' ? 1 : -1; f.x = f.px = w.camX + (e.sx ?? 8); f.y = f.py = s * (HH + 1.5); f.hd = s > 0 ? -PI / 2 - .5 : PI / 2 + .5; } f.a = f.hd; },
     update(w, f, dt) { if (f.wait > 0) { if (f.back && !f.warned && f.wait < 1.05) { f.warned = true; w.ev('behind', 0, f.y); } f.wait -= dt; f.t = 0; f.x += w.scrollV * dt; f.ghost = f.wait > 0; if (f.ghost) return; } const live = f.t < (f.back ? .9 : 1.35); if (live && w.p.alive) f.hd += clamp(wrapA(w.aim(f.x, f.y) - f.hd), -f.turn * dt, f.turn * dt); const v = f.sp * (live ? .72 : 1.35); f.x += (cos(f.hd) * v + w.scrollV) * dt; f.y += sin(f.hd) * v * dt; f.a = f.hd; f.live = live; if (f.t > 6 || (f.back && f.x > w.camX + HW + 3)) f.gone = true; }, onDeath: drop,
   },
-  rock: { init(w, f, e) { f.vs = e.vs ?? -1.6; f.vy = e.vy ?? 0; f.sp = (w.rng() - .5) * 1.2; f.big = 1; }, update(w, f, dt) { if (waiting(w, f, dt)) return; f.x += (w.scrollV + f.vs) * dt; f.y += f.vy * dt; f.a += f.sp * dt; }, onDeath(w, f) { for (let i = 0; i < 3; i++) { const a = f.seed * 6.28 + i * 2.1, g = make(w, 'pebble', f.x + cos(a) * .7, f.y + sin(a) * .7, { vs: f.vs + cos(a) * 1.7, vy: sin(a) * 1.7, sp: (w.rng() - .5) * 5 }); g.harmless = false; } drop(w, f); } },
+  rock: { init(w, f, e) { f.vs = e.vs ?? -1.6; f.vy = e.vy ?? 0; f.sp = (w.rng() - .5) * 1.2; f.big = 1; }, update(w, f, dt) { if (waiting(w, f, dt)) return; f.x += (w.scrollV + f.vs) * dt; f.y += f.vy * dt; f.a += f.sp * dt; }, onDeath(w, f) { for (let i = 0; i < 3; i++) { const a = f.seed * 6.28 + i * 2.1, g = make(w, 'pebble', f.x + cos(a) * .7, f.y + sin(a) * .7, { vs: f.vs + cos(a) * 1.7, vy: sin(a) * 1.7, sp: (w.rng() - .5) * 5, ice: f.ice }); g.harmless = false; } drop(w, f); } },
   pebble: { init(w, f, e) { f.vs = e.vs ?? -2; f.sp = 2; }, update(w, f, dt) { f.x += (w.scrollV + f.vs) * dt; f.y += f.vy * dt; f.a += f.sp * dt; } },
   // brings a power-up
   carrier: { init(w, f, e) { f.vs = e.vs ?? -2.9; f.amp = e.amp ?? 1.0; f.keep = false; }, update(w, f, dt) { if (waiting(w, f, dt)) return; f.x += (w.scrollV + f.vs * (f.x - w.camX > 11 ? 2 : 1)) * dt; f.y = f.y0 + f.amp * sin(f.t * 1.3); f.a = PI + cos(f.t * 1.3) * -.10; }, onDeath: drop },
@@ -92,7 +94,7 @@ export const FOES = {
   },
   // mid-level guardian: a turning ring of gun nodes around a reactor hub
   hub: {
-    init(w, f, e) { f.keep = true; f.R0 = 5.35; f.rot = 0; f.w = .42; f.x = f.px = w.camX + HW + 9; f.y = 0; f.cd = 4.5; f.a = 0; f.nodes = []; f.R = 1.5; for (let i = 0; i < 8; i++) f.nodes.push(make(w, 'node', f.x, f.y, { hub: f, i, keep: true, cd: 3 + i * .36, wait: 0 })); w.ev('mid', f.x, f.y); },
+    init(w, f, e) { f.keep = true; f.mid = true; f.R0 = 5.35; f.rot = 0; f.w = .42; f.x = f.px = w.camX + HW + 9; f.y = 0; f.cd = 4.5; f.a = 0; f.nodes = []; f.R = 1.5; for (let i = 0; i < 8; i++) f.nodes.push(make(w, 'node', f.x, f.y, { hub: f, i, keep: true, cd: 3 + i * .36, wait: 0 })); w.ev('mid', f.x, f.y); },
     update(w, f, dt) { const t = f.t, live = f.nodes.filter(n => n.hp > 0).length, mad = live <= 4 ? 1 : 0; f.live = live; if (t > 85 && floor(t * .5) !== floor((t - dt) * .5)) { const n = f.nodes.find(q => q.hp > 0); if (n) w.kill(n, 'chain'); else w.hurt(f, 12, f.x, f.y, 'chain'); } // every so often the whole wheel rolls forward and crowds the player
       const cy = (t - 9) % 13, push = t > 9 ? smooth(0, 2.2, cy) * (1 - smooth(5.2, 8.0, cy)) : 0; if (t > 9 && cy < dt * 1.5) w.ev('roll', f.x, f.y); f.push = push; const tx = 5.7 + sin(max(0, t - 5) * .35) * 1.2 - push * 5.6, ty = sin(max(0, t - 5) * .5) * 1.6; const s = f.x - w.camX, k = min(1, dt * .8 * smooth(0, 1.5, t) * 1.4); f.x += w.scrollV * dt + (tx - s) * k; f.y += (ty - f.y) * k; f.w += ((mad ? .74 : .44) - f.w) * dt; f.rot += f.w * dt; f.a = f.rot * -1.6; f.mad = mad; f.cd -= dt * w.rate; f.tell = f.cd < .5 ? 1 - f.cd / .5 : 0; if (f.cd <= 0 && t > 5) { const n = mad ? 14 : 10; f.cc = (f.cc || 0) + 1; for (let i = 0; i < n; i++) w.bullet(f.x, f.y, f.cc * .37 + i * TAU / n, 5.4); w.ev('fire', f.x, f.y, 0, 1); f.cd = mad ? 1.8 : 2.5; } },
     onDeath(w, f) { for (const n of f.nodes) if (n.hp > 0) w.kill(n, 'chain'); w.hold = null; w.ev('midwin', f.x, f.y); for (const b of w.bul) { b.dead = true; w.ev('bfade', b.x, b.y); } },
@@ -104,4 +106,4 @@ export const FOES = {
   ...BOSS,
 };
 Object.assign(STAT, { boss: { hp: 430, r: 1.0, score: 60000, size: 6 }, pyre: { hp: 26, r: .8, score: 3000, size: 1.8 }, claw: { hp: 1e9, r: .5, score: 0 }, tail: { hp: 1e9, r: .5, score: 0 } });
-link(make);
+link(make); Object.assign(FOES, SEA, LEVI); Object.assign(STAT, SEASTAT, LEVISTAT); linkSea({ make, onPath, waiting, drop }); linkLevi(make);

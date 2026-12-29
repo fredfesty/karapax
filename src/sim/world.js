@@ -2,23 +2,27 @@
 // so bots can play it at full speed in Node.
 import { makeRng, clamp, lerp, sin, cos, abs, min, max, hypot, atan2, floor, PI, TAU, wrapA, approach, sat } from '../core/math.js';
 import { FOES, spawnFoe } from './foes.js';
+import { gillHit } from './levi.js';
 export const DT = 1 / 120, HW = 16, HH = 9;
 // repeated failures at the same checkpoint earn better starting equipment (not in ACE mode)
 export const assistFor = (fails, ace) => ace ? 0 : fails >= 6 ? 3 : fails >= 4 ? 2 : fails >= 2 ? 1 : 0;
 export const POD_R = [0, 0.62, 0.74, 0.86];
+// ship speed chosen by the player: v is where it starts, up is what each speed-up adds
+export const THRUST = [{ name: 'SLOW', v: 8.6, up: 1.55 }, { name: 'NORMAL', v: 11, up: 1.5 }, { name: 'FAST', v: 13.4, up: 1.45 }];
+export const shipSpeed = w => THRUST[w.thrust].v + THRUST[w.thrust].up * w.p.speed;
 const segD = (px, py, x, y, dx, dy, L) => { const u = px - x, v = py - y, t = clamp(u * dx + v * dy, -L, L), a = u - dx * t, b = v - dy * t; return a * a + b * b; };
 
 export class World {
-  constructor(level, { seed = 1, cp = 0, lives = 3, score = 0, assist = 0, ace = false } = {}) {
-    this.level = level; this.terrain = level.terrain; this.rng = makeRng(seed); this.tick = 0; this.t = 0; this.ace = ace; this.rate = ace ? 1.45 : 1.28; this.score = score; this.lives = lives; this.cp = cp; this.assist = assist; this.events = []; this.stats = { shots: 0, kills: 0, deaths: 0 };
+  constructor(level, { seed = 1, cp = 0, lives = 3, score = 0, assist = 0, ace = false, gear = null, thrust = 0 } = {}) {
+    this.level = level; this.terrain = level.terrain; this.rng = makeRng(seed); this.tick = 0; this.t = 0; this.ace = ace; this.rate = ace ? 1.45 : 1.28; this.score = score; this.lives = lives; this.cp = cp; this.assist = assist; this.events = []; this.stats = { shots: 0, kills: 0, deaths: 0 }; this.gear = gear; this.thrust = thrust;
     this.reset(cp);
   }
   reset(cp) {
-    const c = this.level.checkpoints[cp]; this.cp = cp; this.camX = c.x; this.scrollV = 0; this.hold = null; this.foes = []; this.shots = []; this.bul = []; this.items = []; this.nextId = 1; this.over = false; this.won = false; this.deadT = 0; this.stT = 0; this.freeze = 0; this.boss = null; this.terrain.dyn = []; this.warn = 0; this.bossT = 0;
+    const c = this.level.checkpoints[cp]; this.cp = cp; this.camX = c.x; this.scrollV = 0; this.hold = null; this.foes = []; this.shots = []; this.bul = []; this.items = []; this.nextId = 1; this.over = false; this.won = false; this.deadT = 0; this.stT = 0; this.freeze = 0; this.boss = null; this.terrain.dyn = []; this.warn = 0; this.bossT = 0; this.pull = null;
     this.ei = this.level.events.findIndex(e => e.x >= c.x); if (this.ei < 0) this.ei = this.level.events.length;
     const p = this.p = { x: c.x - 9.5, y: c.y || 0, px: c.x - 9.5, py: c.y || 0, vx: 0, vy: 0, speed: 0, alive: true, inv: 2.2, charge: 0, held: false, cd: 0, missiles: 0, mcd: 0, bits: 0, recoil: 0 };
     this.pod = { have: false, lvl: 0, type: 0, st: 'none', side: 1, x: p.x - 10, y: p.y, px: p.x - 10, py: p.y, vx: 0, vy: 0, tick: 0, hitT: 0 }; this.bitP = [0, 1].map(i => ({ x: p.x, y: p.y, px: p.x, py: p.y, hitT: 0 }));
-    if (c.gift || this.assist > 0) { const g = Math.max(c.gift || 0, this.assist); if (g >= 1) { this.givePod(1, true); p.speed = 1; } if (g >= 2) { this.pod.lvl = 2; this.pod.type = 1; p.speed = 2; } if (g >= 3) { p.missiles = 1; p.bits = 1; } }
+    const G = this.gear; this.gear = null; if (G) { p.speed = G.speed; p.missiles = G.missiles; p.bits = G.bits; if (G.have) { this.givePod(G.type, true); this.pod.lvl = G.lvl; } else if (c.gift) this.givePod(1, true); } else if (c.gift || this.assist > 0) { const g = Math.max(c.gift || 0, this.assist); if (g >= 1) { this.givePod(1, true); p.speed = 1; } if (g >= 2) { this.pod.lvl = 2; this.pod.type = 1; p.speed = 2; } if (g >= 3) { p.missiles = 1; p.bits = 1; } }
   }
   ev(e, x = 0, y = 0, a = 0, b = 0, o = null) { this.events.push({ e, x, y, a, b, o }); }
   // ------------------------------------------------------------ helpers used by foes
@@ -46,9 +50,10 @@ export class World {
     if (this.foes.some(f => f.dead || f.gone)) this.foes = this.foes.filter(f => !(f.dead || f.gone));
   }
   stepPlayer(I) {
-    const p = this.p, sp = 8.6 + 1.55 * p.speed, l = hypot(I.x, I.y), k = l > 1 ? 1 / l : 1, a = min(1, DT * 30); p.vx += (I.x * k * sp - p.vx) * a; p.vy += (I.y * k * sp - p.vy) * a; if (this.won) { p.vy = 0; p.vx = this.t - this.wonT > .7 ? min(p.vx + 26 * DT, 30) : 0; p.x += p.vx * DT; return; } // fly off after the victory
+    const p = this.p, sp = shipSpeed(this), l = hypot(I.x, I.y), k = l > 1 ? 1 / l : 1, a = min(1, DT * 30); p.vx += (I.x * k * sp - p.vx) * a; p.vy += (I.y * k * sp - p.vy) * a; if (this.won) { p.vy = 0; p.vx = this.t - this.wonT > .7 ? min(p.vx + 26 * DT, 30) : 0; p.x += p.vx * DT; return; } // fly off after the victory
     p.x = clamp(p.x + p.vx * DT, this.camX - HW + 1.3, this.camX + HW - 1.4); p.y = clamp(p.y + p.vy * DT, -HH + 0.7, HH - 0.7); if (p.inv > 0) p.inv -= DT; p.cd -= DT; p.mcd -= DT; p.recoil = max(0, p.recoil - DT * 6);
     // fire: tap for shots, hold to charge, separate rapid button
+    { const L = this.level, f = L.flow ? L.flow(p.x, p.y, this.t) : null, q = this.pull; if (f) { p.x += f[0] * DT; p.y += f[1] * DT; } if (q) { p.x += q.k * DT; p.y += clamp((q.y - p.y) * .35, -1.6, 1.6) * q.k * .25 * DT; } if (f || q) { p.x = clamp(p.x, this.camX - HW + 1.3, this.camX + HW - 1.4); p.y = clamp(p.y, -HH + .7, HH - .7); } } // currents
     if (I.fire && !p.held) { p.held = true; p.charge = 0; this.shoot(); } else if (I.fire && p.held) { p.charge += DT; if (p.charge > 0.30 && p.charge - DT <= 0.30) this.ev('charge', p.x, p.y); }
     if (!I.fire && p.held) { p.held = false; const c = sat((p.charge - 0.30) / 1.15); if (c > 0.12) this.wave(c); p.charge = 0; }
     if (I.rapid && !p.held && p.cd <= 0) this.shoot();
@@ -87,9 +92,9 @@ export class World {
   overlap(f, x, y, r) { const dx = x - f.x, dy = y - f.y, R = f.R + r; if (dx * dx + dy * dy > R * R) return null; const c = cos(f.a), s = sin(f.a); let best = null; for (const h of f.hits) { if (h[4]) continue; const hx = h[0] * c - h[1] * s, hy = h[0] * s + h[1] * c, q = h[2] + r; if ((dx - hx) ** 2 + (dy - hy) ** 2 < q * q) { if (h[3] !== 1) return h; best = h; } } return best; }
   // nearest struck circle along a capsule; vulnerable ones win ties
   capsule(f, s) { const L = s.L || 0, dx = cos(s.a), dy = sin(s.a), R = f.R + L + s.r + .4; if ((s.x - f.x) ** 2 + (s.y - f.y) ** 2 > R * R) return null; const c = cos(f.a), n = sin(f.a); let best = null, bd = 1e9; for (const h of f.hits) { if (h[4]) continue; const hx = f.x + h[0] * c - h[1] * n, hy = f.y + h[0] * n + h[1] * c, q = h[2] + s.r; if (segD(hx, hy, s.x, s.y, dx, dy, L) < q * q) { const d = ((hx - s.x) * dx + (hy - s.y) * dy) - h[2] + (h[3] === 1 ? .05 : 0); if (d < bd) { bd = d; best = h; } } } return best; }
-  hurt(f, d, x, y, by) {
-    const F = FOES[f.k]; if (f.hp <= 0 || f.dead) return 0; if (F.guard) { d = F.guard(this, f, d, x, y, by); if (d <= 0) { this.ev('spark', x, y, 0); return 0; } } const h = f.hp; f.hp -= d; f.flash = 1; this.ev('hit', x, y, d, f.maxHp > 20 ? 1 : 0);
-    if (f.hp <= 0) this.kill(f, by); else if (F.onHit) F.onHit(this, f, by); return min(d, h);
+  hurt(f, d, x, y, by, force = false) {
+    const F = FOES[f.k]; if (f.hp <= 0 || f.dead) return 0; if (F.guard && !force) { d = F.guard(this, f, d, x, y, by); if (d <= 0) { this.ev('spark', x, y, 0); return 0; } } const h = f.hp; f.hp -= d; f.flash = 1; this.ev('hit', x, y, d, f.maxHp > 20 ? 1 : 0);
+    if (f.k === 'lseg') gillHit(this, f, min(d, h)); if (f.hp <= 0) this.kill(f, by); else if (F.onHit) F.onHit(this, f, by); return min(d, h);
   }
   kill(f, by) { const F = FOES[f.k]; f.hp = 0; if (F.onDeath && F.onDeath(this, f, by) === false) return; f.dead = true; this.stats.kills++; this.addScore(f.score); this.ev('boom', f.x, f.y, f.size || f.R, f.score, { k: f.k, vx: f.x - f.px, vy: f.y - f.py, a: f.a }); if (f.size > 1.6) this.freeze = max(this.freeze, 0.05); }
   stepShots() {

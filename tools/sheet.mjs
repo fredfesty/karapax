@@ -1,7 +1,7 @@
 // Contact sheets of a whole run: node tools/sheet.mjs outPrefix cp seconds step [w h cols rows]
 import { open } from './shot.mjs'; import { execFileSync } from 'node:child_process'; import { rmSync } from 'node:fs';
 const [out, cp, secs, step, w = 960, h = 540, cols = 3, rows = 4] = process.argv.slice(2), g = await open({ w: +w, h: +h, query: 'test=1&q=high' }), files = [], info = [];
-await g.eval(`KX.start(${cp},{god:${process.env.GOD === '0' ? 'false' : 'true'},seed:${process.env.SEED || 3}});1`); let t = 0, i = 0; while (t < +secs) { const r = JSON.parse(await g.eval(`(()=>{KX.run(${step}-.4);KX.play(.4,60);return JSON.stringify(KX.info())})()`)); t += +step; const f = `${out}_f${i++}.jpg`; await g.shot(f); files.push(f); info.push(r.cam.toFixed(0)); if (await g.eval('KX.w.won')) break; }
+if (process.env.STAGE === '2') await g.eval('KX.load2().then(()=>{KX.stage(1);return 1})'); await g.eval(`KX.start(${cp},{god:${process.env.GOD === '0' ? 'false' : 'true'},seed:${process.env.SEED || 3}});1`); let t = 0, i = 0; while (t < +secs) { const r = JSON.parse(await g.eval(`(()=>{KX.run(${step}-.4);KX.play(.4,60);return JSON.stringify(KX.info())})()`)); t += +step; const f = `${out}_f${i++}.jpg`; await g.shot(f); files.push(f); info.push(r.cam.toFixed(0)); if (await g.eval('KX.w.won')) break; }
 if (g.logs.length) console.log([...new Set(g.logs)].slice(0, 6).join('\n')); g.close();
 execFileSync('python', ['-c', `
 import sys

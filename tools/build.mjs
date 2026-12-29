@@ -18,6 +18,6 @@ export function bundle(entry) {
   load(entry); return order.map(p => `// ---- ${p}\n${mods.get(p)}`).join('\n');
 }
 if (process.argv[1] && fileURLToPath(import.meta.url).toLowerCase() === process.argv[1].replace(/\//g, '\\').toLowerCase()) {
-  const quiet = process.argv.includes('-q'), { z } = await pack(quiet), js = bundle('src/main.js'), html = readFileSync(join(ROOT, 'src/index.html'), 'utf8');
-  const out = html.replace('/*GAME*/', () => js.replace(/<\/script/g, '<\\/script')).replace('/*ASSETS*/', () => z.toString('base64')); writeFileSync(join(ROOT, 'index.html'), out); if (!quiet) console.log(`index.html ${(out.length / 1e6).toFixed(2)} MB`);
+  const quiet = process.argv.includes('-q'), { z } = await pack(quiet, 1), z2 = (await pack(quiet, 2)).z, js = bundle('src/main.js'), html = readFileSync(join(ROOT, 'src/index.html'), 'utf8');
+  const out = html.replace('/*GAME*/', () => js.replace(/<\/script/g, '<\\/script')).replace('/*ASSETS*/', () => z.toString('base64')).replace('/*ASSETS2*/', () => z2.toString('base64')); writeFileSync(join(ROOT, 'index.html'), out); if (!quiet) console.log(`index.html ${(out.length / 1e6).toFixed(2)} MB`);
 }

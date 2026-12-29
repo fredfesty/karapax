@@ -1,7 +1,7 @@
-// Random button mashing through the whole level, checking that nothing breaks. node tools/fuzz.mjs [runs]
-import { slices } from './play.mjs'; import { buildLevel } from '../src/sim/level.js'; import { World, DT } from '../src/sim/world.js'; import { makeRng } from '../src/core/math.js'; import { Bot } from '../src/sim/bot.js';
-const N = +(process.argv[2] || 40), L = buildLevel(slices()); let bad = 0, steps = 0, wins = 0, stuck = 0; const peak = { foes: 0, bul: 0, shots: 0, items: 0, dyn: 0 }, seen = {}; const T0 = Date.now();
-for (let s = 1; s <= N; s++) {
+// Random button mashing through a whole stage, checking that nothing breaks. node tools/fuzz.mjs [runs] [stage] [first seed]
+import { buildStage } from './play.mjs'; import { World, DT } from '../src/sim/world.js'; import { makeRng } from '../src/core/math.js'; import { Bot } from '../src/sim/bot.js';
+const N = +(process.argv[2] || 40), L = buildStage(+(process.argv[3] || 1)), S0 = +(process.argv[4] || 1); let bad = 0, steps = 0, wins = 0, stuck = 0; const peak = { foes: 0, bul: 0, shots: 0, items: 0, dyn: 0 }, seen = {}; const T0 = Date.now();
+for (let s = S0; s < S0 + N; s++) {
   const r = makeRng(s * 31), w = new World(L, { seed: s, cp: s % 5, lives: 3 + (s % 3) * 20, ace: s % 4 === 0 }), b = new Bot({ lag: .1, noise: .5, seed: s, style: s % 2 }), I = { x: 0, y: 0, fire: false, pod: false, rapid: false }; w.god = s % 3 === 0; let t = 0, still = 0, lastX = 0;
   try {
     while (t < 700) {

@@ -1,14 +1,21 @@
-karapax | branch: main | updated 2026-12-29 02:03 | next i8
+karapax | branch: main | updated 2026-12-29 11:28 | next i15
 
 DONE
-- i1 Karapax, the 3D top-down shooter: index.html (one file, 1 level, turret wheel and final boss, music and sound)
-- i2 Tested: full playthrough in Chrome at 60 fps, keyboard, simulated gamepad and touch, hundreds of bot runs for the difficulty
+- i1 Karapax, the 3D top-down shooter: index.html (one file, turret wheel and final boss, music and sound)
+- i2 Stage 1 tested: full playthrough in Chrome at 60 fps, hundreds of bot runs for the difficulty
 - i3 Public repo https://github.com/fredfesty/karapax, playable at https://fredfesty.github.io/karapax/
 - i4 Linked from the WebApps page, in Games
+- i5 Play it and note what to change (difficulty, look, controls): stage 1 found excellent, ship speed asked for (see i13)
+- i8 Stage 2, Benthos: ice, reef, wreck with the Nautilus, the deep, the Leviathan; own music, sounds and film sequences, disk 2 screen, start from either stage
+- i9 Stage 2 tested: bots for the difficulty, random-play bug hunt, menus with real key presses, 60 fps at full HD
+- i10 Put stage 2 online
+- i13 Ship speed slow, normal or fast: T key, LB or joystick button 4; normal is the default, slow is the old speed
+- i14 Simple joysticks work too (2 buttons or more, stick or hat), tested with simulated devices
 
 IN PROGRESS
 
 TO DO
-- i5 Play it and note what to change (difficulty, look, controls)
 - i6 Listen to the music: it was checked by measurement only, never by ear
-- i7 Try it on a real gamepad, a real phone and a weaker computer
+- i7 Try it on a real gamepad or joystick, a real phone and a weaker computer
+- i11 Play stage 2 and note what to change (difficulty, look, fairness of the two bosses)
+- i12 Listen to the stage 2 music and sounds: checked by measurement only
