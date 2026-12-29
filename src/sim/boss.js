@@ -20,7 +20,7 @@ export const BOSS = {
       if (f.st === 'dying') { f.dy = (f.dy || 0) + dt; f.open = 1; f.shake = 1; if (floor(f.dy * 9) !== floor((f.dy - dt) * 9)) w.ev('boom', f.x - 2 + w.rng() * 7, f.y + (w.rng() - .5) * 8, 1 + w.rng() * 1.6, 0, { k: 'bossbit' }); if (f.dy > 4.2) { f.dead = true; w.won = true; w.wonT = w.t; w.ev('bossend', f.x, f.y); w.addScore(f.score); } return; }
       const hpf = f.hp / f.maxHp, ph = hpf > .64 ? 1 : hpf > .32 ? 2 : 3; if (ph !== f.phase && f.st !== 'enter') { f.phase = ph; f.st = 'roar'; f.stT = 0; f.si = 0; f.shake = 1; w.ev('phase', f.x, f.y, ph); if (ph === 3) { f.jaw = 0; w.ev('jawoff', f.x - 2, f.y); } for (const b of w.bul) { b.dead = true; w.ev('bfade', b.x, b.y); } }
       f.rage += ((f.phase === 3 ? 1 : 0) - f.rage) * dt; const A = w.p.alive, mx = f.x - 1.6, my = f.y; const go = s => { f.st = s; f.stT = 0; f.n = 0; }, next = () => { const L = seq[f.phase]; go(L[f.si++ % L.length]); }; let want = f.phase === 3 ? 1 : 0; f.tell = 0;
-      const beat = (from, per, cnt, fn) => { if (f.stT > from && f.n < cnt && f.stT >= from + f.n * per) { if (A) fn(f.n); f.n++; } };
+      const beat = (from, per, cnt, fn) => { if (w.ace) { per /= 1.22; cnt = Math.ceil(cnt * 1.2); } if (f.stT > from && f.n < cnt && f.stT >= from + f.n * per) { if (A) fn(f.n); f.n++; } };
       switch (f.st) {
         case 'enter': want = f.stT > 3.4 && f.stT < 4.8 ? 1 : 0; if (f.stT > 3.5 && f.n === 0) { f.n = 1; w.ev('roar', f.x, f.y, 1); f.shake = 1; } if (f.stT > 5.4) next(); break;
         case 'roar': want = f.stT < 1.3 ? 1 : want; if (f.stT > 1.8) next(); break;
@@ -36,10 +36,10 @@ export const BOSS = {
       } if (f.st !== 'beam') { f.beam = 0; }
       const po = f.open; f.open = approach(f.open, want, dt * (want ? 2.6 : 3.4)); if (po < .1 && f.open >= .1) w.ev('jawopen', mx, my); if (po > .1 && f.open <= .1) w.ev('jawshut', mx, my);
     },
-    onDeath(w, f) { if (f.st === 'dying') return false; f.st = 'dying'; f.stT = 0; f.hp = 1; f.beam = 0; f.phase = 3; for (const q of [...f.eyes, ...f.claws, f.tail]) if (!q.dead) { q.dead = true; w.ev('boom', q.x, q.y, 1.6, 0, { k: q.k }); } for (const o of w.foes) if (o.k === 'larva' || o.k === 'mine') w.kill(o, 'chain'); for (const b of w.bul) { b.dead = true; w.ev('bfade', b.x, b.y); } w.freeze = .25; w.ev('bossdie', f.x, f.y); return false; },
+    onDeath(w, f) { if (f.st === 'dying') return false; const p = w.p; if (!p.alive) { p.alive = true; p.x = p.px = w.camX - 9.5; p.y = p.py = 0; w.deadT = 0; w.over = false; } p.inv = 99; /* a last-second trade still counts as a win */ f.st = 'dying'; f.stT = 0; f.hp = 1; f.beam = 0; f.phase = 3; for (const q of [...f.eyes, ...f.claws, f.tail]) if (!q.dead) { q.dead = true; w.ev('boom', q.x, q.y, 1.6, 0, { k: q.k }); } for (const o of w.foes) if (o.k === 'larva' || o.k === 'mine') w.kill(o, 'chain'); for (const b of w.bul) { b.dead = true; w.ev('bfade', b.x, b.y); } w.freeze = .25; w.ev('bossdie', f.x, f.y); return false; },
   },
   // shoulder braziers that keep firing until destroyed
-  pyre: { init() { }, update(w, f, dt) { const b = f.boss; f.x = b.x + .9; f.y = b.y + f.side * 3.55; f.a = PI; if (b.st === 'enter') { f.ghost = b.stT < 4; return; } f.ghost = false; f.cd -= dt; f.tell = f.cd < .45 ? 1 - f.cd / .45 : 0; if (f.cd <= 0) { f.cd = b.phase === 1 ? 2.5 : 2.1; if (w.canFire(f.x, f.y, 4)) { w.fan(f.x - .6, f.y, w.aim(f.x, f.y), b.phase, .32, 7.8); w.ev('fire', f.x - .7, f.y, PI); } } } },
+  pyre: { init() { }, update(w, f, dt) { const b = f.boss; f.x = b.x + .9; f.y = b.y + f.side * 3.55; f.a = PI; if (b.st === 'enter') { f.ghost = b.stT < 4; return; } f.ghost = false; f.cd -= dt * w.rate; f.tell = f.cd < .45 ? 1 - f.cd / .45 : 0; if (f.cd <= 0) { f.cd = b.phase === 1 ? 2.5 : 2.1; if (w.canFire(f.x, f.y, 4)) { w.fan(f.x - .6, f.y, w.aim(f.x, f.y), b.phase, .32, 7.8); w.ev('fire', f.x - .7, f.y, PI); } } } },
   // scythe arms: raise, hold (warning), slash across half of the arena
   claw: {
     init() { }, update(w, f, dt) {

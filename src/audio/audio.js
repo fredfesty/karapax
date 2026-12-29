@@ -17,7 +17,8 @@ export class AudioSys {
     const t0 = performance.now(); while (nfx < names.length && performance.now() - t0 < 9000) { await tick(nfx / names.length); await Promise.race([fxDone, new Promise(r => setTimeout(r, 25))]); }
   }
   get locked() { return !this.off && this.ctx && this.ctx.state !== 'running'; }
-  unlock() { if (this.off || !this.ctx) return; if (this.ctx.state === 'suspended' && !this.paused) this.ctx.resume().catch(() => { }); }
+  unlock() { if (this.off || !this.ctx) return; if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => { }); }
+  sleep(h) { if (this.off || !this.ctx) return; if (h) this.ctx.suspend().catch(() => { }); else this.ctx.resume().catch(() => { }); }
   toggleMute() { this.muted = !this.muted; this.store.set('mute', this.muted); if (this.master) this.master.gain.setTargetAtTime(this.muted ? 0 : .9, this.ctx.currentTime, .02); }
   pause(p) { if (this.off) return; this.paused = p; this.lp.frequency.setTargetAtTime(p ? 420 : 18000, this.ctx.currentTime, .06); this.mus.gain.setTargetAtTime(p ? .35 : .62, this.ctx.currentTime, .06); if (p) this.stopCharge(); }
   // k: song name or null; keeps playing if it is already the current one

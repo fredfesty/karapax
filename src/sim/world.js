@@ -3,12 +3,14 @@
 import { makeRng, clamp, lerp, sin, cos, abs, min, max, hypot, atan2, floor, PI, TAU, wrapA, approach, sat } from '../core/math.js';
 import { FOES, spawnFoe } from './foes.js';
 export const DT = 1 / 120, HW = 16, HH = 9;
+// repeated failures at the same checkpoint earn better starting equipment (not in ACE mode)
+export const assistFor = (fails, ace) => ace ? 0 : fails >= 6 ? 3 : fails >= 4 ? 2 : fails >= 2 ? 1 : 0;
 export const POD_R = [0, 0.62, 0.74, 0.86];
 const segD = (px, py, x, y, dx, dy, L) => { const u = px - x, v = py - y, t = clamp(u * dx + v * dy, -L, L), a = u - dx * t, b = v - dy * t; return a * a + b * b; };
 
 export class World {
-  constructor(level, { seed = 1, cp = 0, lives = 3, score = 0, assist = 0, diff = 1 } = {}) {
-    this.level = level; this.terrain = level.terrain; this.rng = makeRng(seed); this.tick = 0; this.t = 0; this.diff = diff; this.score = score; this.lives = lives; this.cp = cp; this.assist = assist; this.events = []; this.stats = { shots: 0, kills: 0, deaths: 0 };
+  constructor(level, { seed = 1, cp = 0, lives = 3, score = 0, assist = 0, ace = false } = {}) {
+    this.level = level; this.terrain = level.terrain; this.rng = makeRng(seed); this.tick = 0; this.t = 0; this.ace = ace; this.rate = ace ? 1.45 : 1.28; this.score = score; this.lives = lives; this.cp = cp; this.assist = assist; this.events = []; this.stats = { shots: 0, kills: 0, deaths: 0 };
     this.reset(cp);
   }
   reset(cp) {
@@ -23,15 +25,16 @@ export class World {
   sx(x) { return x - this.camX; }
   onScreen(o, m = 0) { return abs(o.x - this.camX) < HW + m && abs(o.y) < HH + m; }
   aim(x, y) { return atan2(this.p.y - y, this.p.x - x); }
-  bullet(x, y, a, v, k = 'orb', o = null) { if (!this.p.alive && this.bul.length > 60) return; v *= this.level.bulletV * (0.82 + 0.18 * this.diff); const b = { k, x, y, px: x, py: y, vx: cos(a) * v, vy: sin(a) * v, a, r: k === 'needle' ? 0.13 : k === 'big' ? 0.36 : 0.19, t: 0, seed: this.rng() }; if (o) Object.assign(b, o); this.bul.push(b); return b; }
+  bullet(x, y, a, v, k = 'orb', o = null) { if (!this.p.alive && this.bul.length > 60) return; v *= this.level.bulletV * (this.ace ? 1.14 : 1); const b = { k, x, y, px: x, py: y, vx: cos(a) * v, vy: sin(a) * v, a, r: k === 'needle' ? 0.13 : k === 'big' ? 0.36 : 0.19, t: 0, seed: this.rng() }; if (o) Object.assign(b, o); this.bul.push(b); return b; }
   fan(x, y, a, n, spread, v, k) { for (let i = 0; i < n; i++) this.bullet(x, y, a + (n > 1 ? (i / (n - 1) - 0.5) * spread : 0), v, k); }
   canFire(x, y, d = 4) { return this.p.alive && hypot(this.p.x - x, this.p.y - y) > d && abs(x - this.camX) < HW - 0.4 && abs(y) < HH; }
-  addScore(n) { const a = floor(this.score / 50000); this.score += n; if (floor(this.score / 50000) > a && this.score < 400000) { this.lives++; this.ev('extend'); } }
+  addScore(n) { if (this.ace) n = floor(n * 1.5); const a = floor(this.score / 50000); this.score += n; if (floor(this.score / 50000) > a && this.score < 400000) { this.lives++; this.ev('extend'); } }
   // ------------------------------------------------------------ main step
   step(I) {
-    this.tick++; this.t += DT; this.stT += DT; if (this.freeze > 0) { this.freeze -= DT; return; }
+    this.tick++; this.t += DT; this.stT += DT;
     const p = this.p; for (const l of [this.foes, this.shots, this.bul, this.items]) for (const o of l) { o.px = o.x; o.py = o.y; if (o.a !== undefined) o.pa = o.a; }
     p.px = p.x; p.py = p.y; this.pod.px = this.pod.x; this.pod.py = this.pod.y; for (const b of this.bitP) { b.px = b.x; b.py = b.y; }
+    if (this.freeze > 0) { this.freeze -= DT; return; } // hit-stop: everything holds still for a moment
     // scrolling
     const L = this.level; let v = L.speedAt(this.camX); if (this.hold !== null) v = min(v, max(0, (this.hold - this.camX) * 1.2)); this.scrollV += (v - this.scrollV) * min(1, DT * 2.5); if (this.won) this.scrollV = max(this.scrollV, 0); const dx = this.scrollV * DT; this.camX += dx; p.x += dx;
     while (this.ei < L.events.length && L.events[this.ei].x <= this.camX) { const e = L.events[this.ei++]; if (e.hold !== undefined) this.hold = e.hold; if (e.cue) this.ev(e.cue, e.x, 0); if (e.k) spawnFoe(this, e); }
@@ -43,19 +46,19 @@ export class World {
     if (this.foes.some(f => f.dead || f.gone)) this.foes = this.foes.filter(f => !(f.dead || f.gone));
   }
   stepPlayer(I) {
-    const p = this.p, sp = 8.6 + 1.55 * p.speed, l = hypot(I.x, I.y), k = l > 1 ? 1 / l : 1, a = min(1, DT * 30); p.vx += (I.x * k * sp - p.vx) * a; p.vy += (I.y * k * sp - p.vy) * a; if (this.won) { p.vx = 0; p.vy = 0; }
-    p.x = clamp(p.x + p.vx * DT, this.camX - HW + 1.3, this.camX + HW - 1.4); p.y = clamp(p.y + p.vy * DT, -HH + 0.7, HH - 0.7); if (p.inv > 0) p.inv -= DT; p.cd -= DT; p.mcd -= DT; p.recoil = max(0, p.recoil - DT * 6); if (this.won) return;
+    const p = this.p, sp = 8.6 + 1.55 * p.speed, l = hypot(I.x, I.y), k = l > 1 ? 1 / l : 1, a = min(1, DT * 30); p.vx += (I.x * k * sp - p.vx) * a; p.vy += (I.y * k * sp - p.vy) * a; if (this.won) { p.vy = 0; p.vx = this.t - this.wonT > .7 ? min(p.vx + 26 * DT, 30) : 0; p.x += p.vx * DT; return; } // fly off after the victory
+    p.x = clamp(p.x + p.vx * DT, this.camX - HW + 1.3, this.camX + HW - 1.4); p.y = clamp(p.y + p.vy * DT, -HH + 0.7, HH - 0.7); if (p.inv > 0) p.inv -= DT; p.cd -= DT; p.mcd -= DT; p.recoil = max(0, p.recoil - DT * 6);
     // fire: tap for shots, hold to charge, separate rapid button
     if (I.fire && !p.held) { p.held = true; p.charge = 0; this.shoot(); } else if (I.fire && p.held) { p.charge += DT; if (p.charge > 0.30 && p.charge - DT <= 0.30) this.ev('charge', p.x, p.y); }
     if (!I.fire && p.held) { p.held = false; const c = sat((p.charge - 0.30) / 1.15); if (c > 0.12) this.wave(c); p.charge = 0; }
     if (I.rapid && !p.held && p.cd <= 0) this.shoot();
   }
   shoot() {
-    const p = this.p, P = this.pod, rnd = this.rng, dock = P.st === 'front' || P.st === 'rear'; if (p.cd > 0) return; this.stats.shots++; const L = P.type && P.lvl >= 2 && dock, d = P.st === 'rear' ? -1 : 1;
+    const p = this.p, P = this.pod, dock = P.st === 'front' || P.st === 'rear'; if (p.cd > 0) return; this.stats.shots++; const L = P.type && P.lvl >= 2 && dock, d = P.st === 'rear' ? -1 : 1;
     if (L) { const x = P.x + d * 0.4, y = P.y, z = P.lvl - 2;
       if (P.type === 1) { p.cd = 0.135; this.shots.push({ k: 'helix', x, y, vx: d * 33, vy: 0, a: d > 0 ? 0 : PI, L: 2.05 + z * .15, r: 0.95 + z * 0.35, dmg: 1.35 + z * .65, pierce: true, life: 1.4, hit: new Map(), ph: this.tick * 0.35 }); this.ev('helix', x, y); }
       if (P.type === 2) { p.cd = 0.19; for (const s of [0, 1, -1]) { const a = (d > 0 ? 0 : PI) + s * PI / 4; this.shots.push({ k: 'rico', x, y, vx: cos(a) * 27, vy: sin(a) * 27, a, L: 0.75 + z * .25, r: 0.26 + z * .06, dmg: 1.6 + z * .8, pierce: false, life: 2.0, n: 6 }); } this.ev('rico', x, y); }
-      if (P.type === 3) { p.cd = 0.21; for (const s of [1, -1]) this.shots.push({ k: 'crawl', x, y: y + s * .3, vx: d * 9, vy: s * 21, a: 0, side: s, dir: d, on: false, r: 0.5 + z * .16, L: 0, dmg: 2.4 + z * 1.0, pierce: true, life: 1.9, hit: new Map() }); this.ev('crawl', x, y); if (rnd() < 0) return; }
+      if (P.type === 3) { p.cd = 0.21; for (const s of [1, -1]) this.shots.push({ k: 'crawl', x, y: y + s * .3, vx: d * 9, vy: s * 21, a: 0, side: s, dir: d, on: false, r: 0.5 + z * .16, L: 0, dmg: 2.4 + z * 1.0, pierce: true, life: 1.9, hit: new Map() }); this.ev('crawl', x, y); }
     } else { p.cd = 0.10; this.shots.push({ k: 'bolt', x: p.x + 1.5, y: p.y, vx: 46, vy: 0, a: 0, L: 0.5, r: 0.2, dmg: 1, life: 0.9 }); p.recoil = 1; this.ev('shot', p.x + 1.4, p.y); }
     if (P.st === 'free' || P.st === 'out') { const A = P.lvl >= 3 ? [0, .5, -.5, PI] : P.lvl === 2 ? [.28, -.28] : [0]; for (const a of A) this.shots.push({ k: 'pshot', x: P.x, y: P.y, vx: cos(a) * 34, vy: sin(a) * 34, a, L: 0.3, r: 0.18, dmg: 1, life: 1 }); }
     if (p.bits) for (let i = 0; i < p.bits; i++) { const b = this.bitP[i]; this.shots.push({ k: 'bshot', x: b.x + .4, y: b.y, vx: 40, vy: 0, a: 0, L: 0.3, r: 0.15, dmg: 0.5, life: 0.9 }); }
@@ -117,12 +120,12 @@ export class World {
     } this.bul = this.bul.filter(b => !b.dead);
   }
   stepItems() { const p = this.p; for (const i of this.items) { i.t += DT; i.x += this.scrollV * DT - (i.t < .5 ? -1.5 : 1.1) * DT; i.y += sin(i.t * 2.1) * .5 * DT; const w = this.terrain.dist(i.x, i.y); if (w < .8) { const n = this.terrain.normal(i.x, i.y); i.y += n[1] * 2.5 * DT; } i.y = clamp(i.y, -7.8, 7.8); if (i.x < this.camX - HW - 1.5) i.dead = true; const dx = p.x - i.x, dy = p.y - i.y, d = hypot(dx, dy); if (p.alive && d < 2.1) { i.x += dx / d * DT * 9; i.y += dy / d * DT * 9; } if (p.alive && d < 1.15) { i.dead = true; this.collect(i); } } this.items = this.items.filter(i => !i.dead); }
-  collect(i) { const p = this.p; this.addScore(500); this.ev('item', i.x, i.y, 0, 0, i.k); if (i.k === 'S') p.speed = min(4, p.speed + 1); else if (i.k === 'M') { p.missiles = 1; } else if (i.k === 'O') p.bits = min(2, p.bits + 1); else this.givePod({ R: 1, B: 2, Y: 3 }[i.k]); }
+  collect(i) { const p = this.p; this.addScore(500); this.ev('item', i.x, i.y, this.pod.have ? 1 : 0, 0, i.k); if (i.k === 'S') p.speed = min(4, p.speed + 1); else if (i.k === 'M') { p.missiles = 1; } else if (i.k === 'O') p.bits = min(2, p.bits + 1); else this.givePod({ R: 1, B: 2, Y: 3 }[i.k]); }
   touch() {
     const p = this.p, T = this.terrain; if (T.dist(p.x + .85, p.y) < .12 || T.dist(p.x, p.y) < .30 || T.dist(p.x - .75, p.y) < .26) { if (p.inv <= 0) return this.die('wall'); }
     if (p.inv > 0) return; for (const f of this.foes) { if (f.ghost || f.harmless) continue; if (this.overlap(f, p.x + .1, p.y, .26) || this.overlap(f, p.x + .9, p.y, .08)) return this.die(f.k); }
   }
   die(by) { const p = this.p; if (!p.alive || p.inv > 0 || this.won) return; if (this.god) { p.inv = 1; this.ev('godhit', p.x, p.y); this.stats.deaths++; (this.stats.by = this.stats.by || []).push([by, +this.camX.toFixed(1), +this.t.toFixed(1)]); return; } p.alive = false; p.charge = 0; p.held = false; this.deadT = 0; this.stats.deaths++; this.lastDeath = { by, x: this.camX, sx: p.x - this.camX, y: p.y, t: this.t }; this.freeze = .09; this.ev('die', p.x, p.y, 0, 0, by); }
   // called by the shell once the death animation has played; false when no lives are left
-  respawn() { if (this.lives <= 0) return false; this.lives--; const same = this.lastCp === this.cp; this.fails = same ? (this.fails || 0) + 1 : 1; this.lastCp = this.cp; this.assist = this.fails >= 6 ? 3 : this.fails >= 4 ? 2 : this.fails >= 2 ? 1 : 0; const s = this.score; this.reset(this.cp); this.score = s; return true; }
+  respawn() { if (this.lives <= 0) return false; this.lives--; const same = this.lastCp === this.cp; this.fails = same ? (this.fails || 0) + 1 : 1; this.lastCp = this.cp; this.assist = assistFor(this.fails, this.ace); const s = this.score; this.reset(this.cp); this.score = s; return true; }
 }

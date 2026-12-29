@@ -29,6 +29,8 @@ You need a computer with a keyboard or a gamepad. It was built and tested in Chr
 - A full beam goes straight through small enemies.
 - Red arrows on the left mean something is coming from behind.
 - You have three ships, a checkpoint at the start of each zone and as many continues as you need. If you keep dying in the same place, you restart with better equipment.
+- Once you have reached a zone, you can start from it: press up or down on the title screen.
+- Too easy? Left or right on the title screen switches to ACE mode: faster bullets, tougher enemies, no help.
 
 ## The level
 
@@ -67,4 +69,5 @@ You only need Node to rebuild it:
 node tools/bake.mjs     # sculpt the models (about a minute)
 node tools/build.mjs    # write index.html
 node tools/play.mjs 20 0.2 0.2 --human 2    # let 20 bots play and report where they die
+node tools/fuzz.mjs 60                      # random button mashing, looking for errors
 ```

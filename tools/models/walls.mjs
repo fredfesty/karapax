@@ -28,7 +28,7 @@ export const models = {
   // cooling stacks and glowing louvres
   w_vent: () => {
     const m = new Model('w_vent', OPT), K = new Kit(m, 37); mechBase(K, M7, { seg: [3.5], lipMat: D.hull }); deck(K, -3.5, 4.3, 3.5, 9.1, 1.0, { mn: .7, hi: .45, pipes: .2 });
-    for (const x of [-1.75, 1.75]) { K.add(D.hull2, cyl(x, 2.75, .95, 'z', 1.52, .42, .1)); K.add(D.pale, move(torus(0, 0, 0, 'z', 1.34, .17), x, 2.75, 1.4)); K.add(D.dark, cyl(x, 2.75, 1.05, 'z', 1.25, .30)); K.add(D.hull, move(polar(rot(cbox(.72, 0, 0, .52, .20, .03, .02), 34, 0, 0), 9, 'z'), x, 2.75, 1.36), cyl(x, 2.75, 1.38, 'z', .30, .16, .08)); K.add(D.amber, torus(x, 2.75, 1.32, 'z', 1.0, .028)); K.add(D.pipe, move(polar(cyl(1.5, 0, 0, 'z', .07, .1, .02), 12, 'z'), x, 2.75, 1.36)); }
+    for (const x of [-1.75, 1.75]) { K.add(D.hull2, cyl(x, 2.75, .95, 'z', 1.52, .42, .1)); K.add(D.pale, move(torus(0, 0, 0, 'z', 1.34, .17), x, 2.75, 1.4)); K.add(D.dark, cyl(x, 2.75, 1.05, 'z', 1.25, .30));  K.add(D.amber, torus(x, 2.75, 1.32, 'z', 1.0, .028)); K.add(D.pipe, move(polar(cyl(1.5, 0, 0, 'z', .07, .1, .02), 12, 'z'), x, 2.75, 1.36)); }
     const sl = []; for (let i = 0; i < 15; i++) sl.push(at(box(0, 0, 0, .05, .26, .34, .02), -3.08 + i * .44, .26, .02, 0, 24, 0)); K.add(D.pale, sl); K.add(D.amber, box(0, .32, 0, 3.3, .06, .26)); K.add(D.hull2, cbox(0, 1.2, 1.12, 3.5, .16, .16, .05));
     wallFace(K, -3.5, -4.4, 3.5, -1.15, 1.18, { mn: .7, hi: .4, pipes: .2, lights: .2, glow: D.amber }); wallFace(K, -3.5, -7.4, 3.5, -5.0, 1.18, { mn: .7, hi: .4 }); deck(K, -3.5, -.15, 3.5, 1.2, -4.45, { mn: .5, hi: .3 }); deck(K, -3.5, -1.55, 3.5, 1.2, -7.38, { mn: .55, hi: .35 }); K.flush(); return m;
   },

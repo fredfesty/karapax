@@ -11,7 +11,7 @@ export class Hud {
   banner(a, b, life = 2.6, style = 'cyan') { this.ban = { a, b, t: 0, life, style }; }
   events(w, evs, R) {
     for (const e of evs) {
-      if (e.e === 'boom' && e.b >= 200) this.pop.push({ x: e.x, y: e.y, s: String(e.b), t: 0, st: e.b >= 2000 ? 'gold' : 'white', big: e.b >= 2000 }); if (e.e === 'item') this.pop.push({ x: e.x, y: e.y + .8, s: { R: 'HELIX', B: 'RICOCHET', Y: 'CRAWLER', S: 'SPEED UP', M: 'MISSILES', O: 'BIT' }[e.o], t: -.15, st: { R: 'red', B: 'cyan', Y: 'gold', S: 'green', M: 'gold', O: 'violet' }[e.o], big: true }); if (e.e === 'podnew') this.pop.push({ x: w.p.x, y: w.p.y - 1.4, s: 'POD', t: -.6, st: 'gold', big: true });
+      if (e.e === 'boom' && e.b >= 200) this.pop.push({ x: e.x, y: e.y, s: String(e.b), t: 0, st: e.b >= 2000 ? 'gold' : 'white', big: e.b >= 2000 }); if (e.e === 'item' && (e.a || 'SMO'.includes(e.o))) this.pop.push({ x: e.x, y: e.y + .8, s: { R: 'HELIX', B: 'RICOCHET', Y: 'CRAWLER', S: 'SPEED UP', M: 'MISSILES', O: 'BIT' }[e.o], t: -.15, st: { R: 'red', B: 'cyan', Y: 'gold', S: 'green', M: 'gold', O: 'violet' }[e.o], big: true }); if (e.e === 'podnew') this.pop.push({ x: w.p.x, y: w.p.y - 1.4, s: 'POD', t: -.6, st: 'gold', big: true });
       if (e.e === 'extend') this.banner('EXTRA SHIP', '', 1.8, 'green'); if (e.e === 'behind') this.beh.push({ y: e.y, t: 0 }); if (e.e === 'checkpoint') this.banner(w.level.checkpoints[e.a].name, 'CHECKPOINT', 2.8);
     }
   }

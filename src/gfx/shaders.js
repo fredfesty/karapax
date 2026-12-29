@@ -6,7 +6,7 @@ float ign(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))
 float sat(float x){return clamp(x,0.,1.);}
 `;
 const DEFORM = `
-vec3 deform(vec3 p,vec3 n,float w,float seed,float t,int cls){if(w>0.){float k=cls==1?1.:.18;p+=n*w*k*(sin(t*1.9+p.x*1.1+p.y*1.7+seed*6.283)*.6+.4*sin(t*3.1+p.z*2.3-p.x*1.9+seed*17.));}return p;}
+vec3 deform(vec3 p,vec3 n,float w,float seed,float t,int cls){if(w>1.){float k=(w-1.)*p.x*p.x*.055,a=t*(1.1+seed*.9)-p.x*1.05+seed*40.;return p+vec3(-.10*k*abs(sin(a)),sin(a)*k+sin(a*.43+2.)*k*.7,cos(a*.77+1.)*k*.55);}if(w>0.){float k=cls==1?1.:.18;p+=n*w*k*(sin(t*1.9+p.x*1.1+p.y*1.7+seed*6.283)*.6+.4*sin(t*3.1+p.z*2.3-p.x*1.9+seed*17.));}return p;}
 `;
 const MESH_IN = `
 layout(location=0) in vec3 aPos;layout(location=1) in vec2 aNrm;layout(location=2) in vec4 aCol;layout(location=3) in vec4 aPar;
@@ -32,7 +32,7 @@ void main(){
  if(vI.x<-.5){float a=-vI.x-1.;if(ign(gl_FragCoord.xy)>a)discard;}
  vec3 no=normalize(vNo),b=pow(abs(no),vec3(5.));b/=b.x+b.y+b.z;float L=float(vLK.x);int K=vLK.y;
  vec3 d1,d2,d3;float L2=vLK.x<2?5.:vLK.x==7?5.:L;vec4 t=tri(vP,b,L,d1),t2=tri(vP*3.37+.37,b,L2,d2);vec4 g=tri(vP*.31+.7,b,5.,d3);
- float cav=t.z*.72+t2.z*.28;float ks=K==2?0.:1.;no=normalize(no+(d1*1.15+d2*.45)*ks);
+ float cav=t.z*.72+t2.z*.28;float ks=K==2?0.:K==6?.06:1.;no=normalize(no+(d1*1.15+d2*.45)*ks);
  vec3 N=normalize(vec3(dot(vR0,no),dot(vR1,no),dot(vR2,no)));if(!gl_FrontFacing)N=-N;
  vec3 c=vCol.rgb*vCol.rgb;float m=vPar.x,r=vPar.y,e=vPar.z*vPar.z*16.,ao=vCol.a;
  float gr=smoothstep(.36,.64,g.z+(cav-.5)*.6)*ks;

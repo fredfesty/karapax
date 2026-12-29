@@ -14,7 +14,7 @@ const GL = {
   X: [[[-.2, 0], [2.9, 0], [5, 4.6], [7.1, 0], [10.2, 0], [6.6, 7.1], [10, 14], [6.9, 14], [5, 9.7], [3.1, 14], [0, 14], [3.4, 7.1]]],
 };
 const letter = c => () => { const m = new Model('L_' + c, O(.034, .9, { tex: .3, wear: .1, dirt: .5, aoMin: .25, maxLen: 22 })); const s = .22, P = GL[c].map(p => p.map(([x, y]) => [(x - 5) * s, (y - 7) * s])); const f = P.map(p => poly2(p)), xs = P[0].map(p => p[0]); const d2 = (x, y) => f.length > 1 ? Math.max(f[0](x, y), -f[1](x, y)) : f[0](x, y); const b = [Math.min(...xs) - .2, -1.75, -.6, Math.max(...xs) + .2, 1.75, .8];
-  const chis = { d: (x, y, z) => { const d = d2(x, y); return Math.max(d, (d + z * .85) * .762, -z - .42); }, b }, rim = { d: (x, y, z) => { const d = d2(x, y) - .085; return Math.max(d, (d + z * 1.0 + .22) * .707, -z - .55); }, b }; m.add(rim, { c: [.40, .025, .02], m: .55, r: .22, l: 7, v: .05 }); m.add(chis, { c: [.86, .88, .92], m: 1, r: .10, l: 7, v: .02 }); return m; };
+  const chis = { d: (x, y, z) => { const d = d2(x, y); return Math.max(d, (d + z * .85) * .762, -z - .42); }, b }, rim = { d: (x, y, z) => { const d = d2(x, y) - .085; return Math.max(d, (d + z * 1.0 + .22) * .707, -z - .55); }, b }; m.add(rim, { c: [.42, .02, .018], m: .6, r: .18, l: 7, k: 6, v: 0 }); m.add(chis, { c: [.84, .88, .95], m: 1, r: .075, l: 7, k: 6, v: 0 }); return m; };
 
 export const models = {
   // ---- the wheel

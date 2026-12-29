@@ -37,6 +37,8 @@ export class Renderer {
       for (let i = 0; i < m.m; i++) ib[i0 + i] = m.idx[i] + v0;
       this.meshes[m.name] = { name: m.name, first: i0 * 4, count: m.m, b0: m.bb.slice(0, 3), b1: [m.bb[3] - m.bb[0], m.bb[4] - m.bb[1], m.bb[5] - m.bb[2]], bb: m.bb, tex: m.tex || 1, data: new Float32Array(IN * 16), n: 0, off: 0 }; v0 += m.n; i0 += m.m;
     }
+    // near things first, so the depth test can skip whatever they hide
+    const rank = n => n[0] === 'f' && n[1] === '_' ? 9 : n === 'turbine' ? 8 : n[0] === 'p' && n[1] === '_' ? 6 : n === 'tendril' ? 5 : n[0] === 'w' && n[1] === '_' ? 4 : n === 'b_body' ? 3 : 1; this.order = Object.values(this.meshes).sort((a, b) => rank(a.name) - rank(b.name));
     this.tris = ni / 3; const vao = this.vao = gl.createVertexArray(); gl.bindVertexArray(vao); const B = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, B); gl.bufferData(gl.ARRAY_BUFFER, vb, gl.STATIC_DRAW);
     const at = (l, n, t, norm, off) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, t, norm, 20, off); }; at(0, 3, gl.UNSIGNED_SHORT, true, 0); at(1, 2, gl.SHORT, true, 8); at(2, 4, gl.UNSIGNED_BYTE, true, 12); at(3, 4, gl.UNSIGNED_BYTE, true, 16);
     const I = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, I); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ib, gl.STATIC_DRAW);
@@ -48,7 +50,7 @@ export class Renderer {
   }
   makeTextures() {
     const { det, fire } = this.q, p = this.p, mip = s => floor(Math.log2(s)) + 1, one = (pr, t, u, o) => { const f = fbo([t], null, o); target(f); pr.use(u); tri(); freeFbo(f); }; blend(null); gl.disable(gl.DEPTH_TEST);
-    this.det = tex(det, det, 'rgba8', { layers: 8, mips: mip(det), wrap: 'repeat', filter: 'mip', aniso: 8 }); const H = tex(det, det, 'rgba16f', { wrap: 'repeat' });
+    this.det = tex(det, det, 'rgba8', { layers: 8, mips: mip(det), wrap: 'repeat', filter: 'mip', aniso: 4 }); const H = tex(det, det, 'rgba16f', { wrap: 'repeat' });
     for (let l = 0; l < 8; l++) { one(p.detH, H, { uL: l }); one(p.detN, this.det, { uH: H, uL: l, uN: det }, { layer: l }); } gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.det.t); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); freeTex(H);
     this.envT = tex(256, 256, 'rgba16f', { mips: 7, filter: 'mip' }); for (let m = 0; m < 7; m++) one(p.env, this.envT, { uR: m / 6 }, { mip: m });
     this.fire = tex(fire, fire, 'rgba8', { layers: 2 }); for (let l = 0; l < 2; l++) one(p.fire, this.fire, { uSeed: l + 1 }, { layer: l });
@@ -80,7 +82,7 @@ export class Renderer {
   // ---------------------------------------------------------------- frame
   drawMeshes(pr, shadow) {
     gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.iB); const u = pr.u;
-    for (const k in this.meshes) { const m = this.meshes[k]; if (!m.n) continue; for (let l = 0; l < 5; l++) gl.vertexAttribPointer(4 + l, 4, gl.FLOAT, false, IN * 4, m.off + l * 16); gl.uniform3fv(u.uB0.l, m.b0); gl.uniform3fv(u.uB1.l, m.b1); if (!shadow) gl.uniform1f(u.uTexS.l, m.tex); gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, m.first, m.n); }
+    for (const m of this.order) { if (!m.n || (shadow && m.name === 'tendril')) continue; for (let l = 0; l < 5; l++) gl.vertexAttribPointer(4 + l, 4, gl.FLOAT, false, IN * 4, m.off + l * 16); gl.uniform3fv(u.uB0.l, m.b0); gl.uniform3fv(u.uB1.l, m.b1); if (!shadow) gl.uniform1f(u.uTexS.l, m.tex); gl.drawElementsInstanced(gl.TRIANGLES, m.count, gl.UNSIGNED_INT, m.first, m.n); }
     gl.bindVertexArray(null);
   }
   render(cam, E, time, dt) {

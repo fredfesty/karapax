@@ -9,7 +9,7 @@ export const models = {
   },
   f_reactor: () => { // giant turbine
     const m = new Model('f_reactor', O), K = new Kit(m, 83); K.add(D.mech, box(0, 0, -1.2, 8, 8, .6)); for (const [a, b, c, d] of [[-8, -8, -5.9, 8], [5.9, -8, 8, 8], [-5.9, 6.2, 5.9, 8], [-5.9, -8, 5.9, -6.2]]) deck(K, a, b, c, d, 0, { q: 1.75, mn: .9, hi: .9, lights: .2, pipes: .25 }); K.add(D.hull2, sub(box(0, 0, -.5, 8, 8, .5), cyl(0, 0, -.5, 'z', 6.1, .7)));
-    K.add(D.pale, torus(0, 0, .15, 'z', 5.9, .42)); K.add(D.hull, polar(cbox(5.9, 0, .35, .75, .42, .42, .12), 16, 'z')); K.add(D.amber, torus(0, 0, -.45, 'z', 5.25, .06)); K.add(D.hull, polar(rot(cbox(3.35, 0, 0, 1.75, .62, .07, .05), 30, 0, 0), 14, 'z')); K.add(D.pale, cyl(0, 0, -.2, 'z', 1.7, .55, .25), move(torus(0, 0, 0, 'z', 1.25, .16), 0, 0, .38)); K.add({ c: [1, .45, .10], e: 6, r: .4, l: 7, v: 0 }, cyl(0, 0, .30, 'z', .75, .08, .03)); K.add(D.brass, polar(cyl(1.25, 0, .4, 'z', .13, .12, .03), 10, 'z')); K.add(LAVA, box(0, 0, -1.0, 5.6, 5.6, .06)); K.flush(); return m;
+    K.add(D.pale, torus(0, 0, .15, 'z', 5.9, .42)); K.add(D.hull, polar(cbox(5.9, 0, .35, .75, .42, .42, .12), 16, 'z')); K.add(D.amber, torus(0, 0, -.45, 'z', 5.25, .06));  K.add(LAVA, box(0, 0, -1.0, 5.6, 5.6, .06)); K.flush(); return m;
   },
   f_trench: () => { // conduit channel running along the scroll direction
     const m = new Model('f_trench', O), K = new Kit(m, 97); K.add(D.mech, box(0, 0, -2.4, 8, 8, .5)); K.add(D.hull2, box(0, 5.4, -.9, 8, 2.6, 1.5), box(0, -5.4, -.9, 8, 2.6, 1.5)); deck(K, -8, 2.8, 8, 8, .55, { q: 1.75, mn: .95, hi: 1.2, lights: .2 }); deck(K, -8, -8, 8, -2.8, .55, { q: 1.75, mn: .95, hi: 1.2, lights: .2, glow: D.amber }); deck(K, -8, -2.8, 8, 2.8, -1.95, { q: 1.75, mn: .8, hi: .4, pipes: .5 });
