@@ -1,0 +1,13 @@
+karapax | branch: main | updated 2026-12-29 01:34 | next i7
+
+DONE
+- i1 Karapax, the 3D top-down shooter: index.html (one file, 1 level, wheel guardian and final boss, music and sound)
+- i2 Tested with real key presses in Chrome, and with hundreds of bot runs to set the difficulty
+
+IN PROGRESS
+- i3 Public repo https://github.com/fredfesty/karapax and playable page https://fredfesty.github.io/karapax/
+- i4 Link on the WebApps page
+
+TO DO
+- i5 Play it and note what to change (difficulty, look, sound, controls)
+- i6 Listen to the music: it was checked by measurement only, never by ear
