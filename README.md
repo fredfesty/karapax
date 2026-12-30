@@ -20,6 +20,7 @@ You need a computer with a keyboard, a gamepad or a joystick. It was built and t
 | C | RB, RT or Y | Rapid fire |
 | T | LB | Ship speed: slow, normal or fast. You can change it at any time, and the game remembers it |
 | P / M / F | Start | Pause / sound / full screen |
+| P, then arrows | Start | Music and effects volume, while paused or on the title screen. Mouse and touch work too |
 | V | | CRT monitor look |
 | G | | Graphics quality |
 
